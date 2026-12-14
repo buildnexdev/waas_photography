@@ -1,391 +1,400 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './Gallery.css';
 
-/** Limit parallel full-size image downloads so mobile / slow networks don’t stall. */
-const MAX_PARALLEL_IMAGE_DOWNLOADS = 4;
-const imageDownloadGate = {
-    max: MAX_PARALLEL_IMAGE_DOWNLOADS,
-    active: 0,
-    waitQueue: [],
-    acquire() {
-        return new Promise((resolve) => {
-            const grant = () => {
-                this.active += 1;
-                let consumed = false;
-                const release = () => {
-                    if (consumed) return;
-                    consumed = true;
-                    this.active -= 1;
-                    const next = this.waitQueue.shift();
-                    if (next) next();
-                };
-                resolve(release);
-            };
-            if (this.active < this.max) grant();
-            else this.waitQueue.push(grant);
-        });
-    },
-};
-
-/** Matches folders under `src/assets/gallery/<folder>/` */
-const GALLERY_CATEGORY_IDS = ['wedding', 'solo', 'videos', 'feedback'];
+// Import template service images for categories
+import modellingDemo from '../assets/images/services/modelling.jpg';
+import earPiercingDemo from '../assets/images/services/ear_piercing.jpg';
+import babyShootDemo from '../assets/images/services/baby_shoot.jpg';
+import gallery1 from '../assets/images/gallery-1.png';
+import gallery2 from '../assets/images/gallery-2.png';
+import gallery3 from '../assets/images/gallery-3.png';
+import gallery4 from '../assets/images/gallery-4.png';
 
 const CATEGORY_TABS = [
-    { id: 'wedding', label: 'Wedding' },
-    { id: 'solo', label: 'Portraits' },
-    // { id: 'videos', label: 'Videos' }, // Re-enable when video assets are ready
-    // { id: 'feedback', label: 'Feedback' }, // Re-enable when feedback assets are ready
+  { id: 'all', label: 'All Works' },
+  { id: 'wedding', label: 'Weddings & Reception' },
+  { id: 'modelling', label: 'Modelling & Fashion' },
+  { id: 'ear-piercing', label: 'Ear Piercing (Kadhu Kuthu)' },
+  { id: 'baby', label: 'Baby & Kids' },
+  { id: 'events', label: 'All Events' },
 ];
-const PREVIEW_COUNT = 4;
-const CATEGORY_MESSAGE_TILES = {
-    wedding: [
-        'Every frame keeps the emotion of your day alive.',
-        'Candid moments, cinematic memories, timeless storytelling.',
-    ],
-    solo: [
-        'Portraits that reflect confidence, grace, and personality.',
-        'Light, detail, and expression crafted into one frame.',
-    ],
-    feedback: [
-        'Trust is earned through memories delivered beautifully.',
-    ],
-};
 
 function galleryBasename(filePath) {
-    const p = filePath.replace(/\\/g, '/');
-    return p.slice(p.lastIndexOf('/') + 1);
+  const p = filePath.replace(/\\/g, '/');
+  return p.slice(p.lastIndexOf('/') + 1);
 }
 
-/**
- * Album-style covers (e.g. Event1.jpeg) duplicate hero tiles — hide them in the grid.
- */
 function isLikelyAlbumCover(filePath) {
-    return /^Event\d+\.(jpe?g|png)$/i.test(galleryBasename(filePath));
+  return /^Event\d+\.(jpe?g|png)$/i.test(galleryBasename(filePath));
 }
 
-/**
- * Resolve tab category from the first folder under `gallery/`.
- * Legacy `Event*` folders are grouped under Wedding so existing installs keep working.
- */
 function categoryFromGalleryPath(filePath) {
-    const normalized = filePath.replace(/\\/g, '/');
-    const m = normalized.match(/gallery\/([^/]+)\//i);
-    if (!m) return 'wedding';
-    const folder = m[1];
-    if (/^event5$/i.test(folder)) return 'solo';
-    if (/^event\d+$/i.test(folder)) return 'wedding';
-    const lower = folder.toLowerCase();
-    if (GALLERY_CATEGORY_IDS.includes(lower)) return lower;
-    return 'wedding';
+  const normalized = filePath.replace(/\\/g, '/');
+  const m = normalized.match(/gallery\/([^/]+)\//i);
+  if (!m) return 'wedding';
+  const folder = m[1].toLowerCase();
+
+  if (folder === 'event5' || folder === 'solo' || folder === 'modelling') return 'modelling';
+  if (folder === 'event4' || folder === 'events') return 'events';
+  if (folder === 'event6' || folder.includes('ear') || folder.includes('piercing')) return 'ear-piercing';
+  if (folder === 'baby' || folder.includes('kid')) return 'baby';
+  return 'wedding';
 }
 
-function altFromItem(item) {
-    if (item.category === 'solo') {
-        return `Portrait by WAAS Photography - ${item.title}`;
-    }
-    if (item.category === 'wedding') {
-        return `Wedding moment by WAAS Photography - ${item.title}`;
-    }
-    return item.title;
-}
-
-/**
- * Human-readable label from filename — strips print sizes like "(17 x 26)" and "3." prefixes.
- */
 function titleFromPath(path) {
-    let base = galleryBasename(path).replace(/\.[^.]+$/, '');
-    base = base.replace(/\(\s*\d+\s*[x×]\s*\d+\s*\)/gi, '');
-    base = base.replace(/\s*\d+\s*[x×]\s*\d+\s*/gi, ' ');
-    base = base.replace(/^\d+\.\s*/, '');
-    base = base.replace(/[_-]+/g, ' ');
-    base = base.replace(/\s+/g, ' ').trim();
-    base = base.replace(/^[\s.]+|[\s.]+$/g, '').trim();
-    return base || 'Moment';
+  let base = galleryBasename(path).replace(/\.[^.]+$/, '');
+  base = base.replace(/\(\s*\d+\s*[x×]\s*\d+\s*\)/gi, '');
+  base = base.replace(/\s*\d+\s*[x×]\s*\d+\s*/gi, ' ');
+  base = base.replace(/^\d+\.\s*/, '');
+  base = base.replace(/[_-]+/g, ' ');
+  base = base.replace(/\s+/g, ' ').trim();
+  base = base.replace(/^[\s.]+|[\s.]+$/g, '').trim();
+  return base || 'Masterpiece Frame';
 }
 
+// Vite dynamic glob imports
 const imageModules = import.meta.glob('../assets/gallery/**/*.{jpeg,jpg,png,gif,webp}');
-const videoModules = import.meta.glob('../assets/gallery/**/*.{mp4,webm,ogg}');
 
-function buildGalleryItems() {
-    const items = [];
+function buildDynamicGalleryItems() {
+  const items = [];
 
-    for (const [path, load] of Object.entries(imageModules)) {
-        if (isLikelyAlbumCover(path)) continue;
-        const category = categoryFromGalleryPath(path);
-        items.push({
-            key: path,
-            kind: 'image',
-            load,
-            category,
-            title: titleFromPath(path),
-        });
+  // Seed with curated demo photos so all categories look stunning out of the box
+  items.push(
+    {
+      key: 'modelling-editorial-master',
+      kind: 'static',
+      src: modellingDemo,
+      category: 'modelling',
+      title: 'Editorial Fashion Portrait',
+      badge: 'Modelling Shoot',
+    },
+    {
+      key: 'ear-piercing-traditional-master',
+      kind: 'static',
+      src: earPiercingDemo,
+      category: 'ear-piercing',
+      title: 'Kadhu Kuthu Auspicious Moments',
+      badge: 'Ear Piercing Ceremony',
+    },
+    {
+      key: 'baby-newborn-milestone-master',
+      kind: 'static',
+      src: babyShootDemo,
+      category: 'baby',
+      title: 'Tender Baby Milestone Portrait',
+      badge: 'Baby Shoot',
+    },
+    {
+      key: 'wedding-muhurtham-master',
+      kind: 'static',
+      src: gallery1,
+      category: 'wedding',
+      title: 'Royal Muhurtham Couple',
+      badge: 'Wedding Photography',
+    },
+    {
+      key: 'reception-stage-master',
+      kind: 'static',
+      src: gallery3,
+      category: 'wedding',
+      title: 'Grand Reception Elegance',
+      badge: 'Reception Shoot',
+    },
+    {
+      key: 'events-traditional-celebration',
+      kind: 'static',
+      src: gallery2,
+      category: 'events',
+      title: 'Traditional Cultural Festivity',
+      badge: 'Event Coverage',
+    },
+    {
+      key: 'solo-creative-portrait',
+      kind: 'static',
+      src: gallery4,
+      category: 'modelling',
+      title: 'Chiaroscuro Studio Portrait',
+      badge: 'Modelling Shoot',
     }
+  );
 
-    for (const [path, load] of Object.entries(videoModules)) {
-        items.push({
-            key: path,
-            kind: 'video',
-            load,
-            category: categoryFromGalleryPath(path),
-            title: titleFromPath(path),
-        });
-    }
+  // Load existing assets from assets/gallery/
+  for (const [path, load] of Object.entries(imageModules)) {
+    if (isLikelyAlbumCover(path)) continue;
+    const category = categoryFromGalleryPath(path);
+    items.push({
+      key: path,
+      kind: 'dynamic',
+      load,
+      category,
+      title: titleFromPath(path),
+      badge:
+        category === 'ear-piercing'
+          ? 'Ear Piercing'
+          : category === 'modelling'
+          ? 'Modelling & Fashion'
+          : category === 'baby'
+          ? 'Baby Shoot'
+          : category === 'events'
+          ? 'All Events'
+          : 'Wedding & Reception',
+    });
+  }
 
-    return items.sort((a, b) => a.key.localeCompare(b.key, undefined, { sensitivity: 'base' }));
+  return items;
 }
 
-const allGalleryItems = buildGalleryItems();
+const allGalleryItems = buildDynamicGalleryItems();
 
-/**
- * Loads each asset only when near the viewport (saves bandwidth) and caps how many large
- * originals download at once (helps mobile networks). Compress exports for best results —
- * PNG/JPEG from print runs are usually several MB each.
- */
-function LazyGalleryMedia({ item, alt, fetchPriority, sizes }) {
-    const shellRef = useRef(null);
-    const [mediaUrl, setMediaUrl] = useState(null);
-    const gateReleaseRef = useRef(null);
+// Helper component for lazy-loaded media
+function GalleryItemMedia({ item, onOpenModal }) {
+  const [src, setSrc] = useState(item.kind === 'static' ? item.src : null);
+  const containerRef = useRef(null);
 
-    useEffect(() => {
-        const el = shellRef.current;
-        if (!el) return undefined;
+  useEffect(() => {
+    if (item.kind === 'static') return;
+    let cancelled = false;
 
-        let cancelled = false;
-        let observer;
-
-        const kickoff = () => {
-            void (async () => {
-                let releaseImgSlot = () => {};
-                try {
-                    if (item.kind === 'image') {
-                        releaseImgSlot = await imageDownloadGate.acquire();
-                        gateReleaseRef.current = releaseImgSlot;
-                    }
-                    const mod = await item.load();
-                    if (cancelled) {
-                        releaseImgSlot();
-                        gateReleaseRef.current = null;
-                        return;
-                    }
-                    setMediaUrl(mod.default);
-                } catch {
-                    releaseImgSlot();
-                    gateReleaseRef.current = null;
-                }
-            })();
-        };
-
-        if (typeof IntersectionObserver === 'undefined') {
-            kickoff();
-        } else {
-            observer = new IntersectionObserver(
-                (entries) => {
-                    if (!entries.some((e) => e.isIntersecting) || cancelled) return;
-                    observer.disconnect();
-                    kickoff();
-                },
-                { root: null, rootMargin: '300px 0px 560px 0px', threshold: 0.01 }
-            );
-            observer.observe(el);
-        }
-
-        return () => {
-            cancelled = true;
-            observer?.disconnect();
-            gateReleaseRef.current?.();
-            gateReleaseRef.current = null;
-        };
-    }, [item]);
-
-    const onImgFinish = () => {
-        gateReleaseRef.current?.();
-        gateReleaseRef.current = null;
+    const loadDynamic = async () => {
+      try {
+        const mod = await item.load();
+        if (!cancelled) setSrc(mod.default);
+      } catch (err) {
+        console.error('Failed to load image', err);
+      }
     };
 
-    if (item.kind === 'video') {
-        return (
-            <div ref={shellRef} className="gallery-tile__surface">
-                {mediaUrl ? (
-                    <video
-                        className="gallery-tile__media"
-                        src={mediaUrl}
-                        controls
-                        muted
-                        playsInline
-                        loop
-                        preload="none"
-                        aria-label={item.title}
-                    />
-                ) : (
-                    <div className="gallery-tile__placeholder" aria-hidden="true" />
-                )}
-            </div>
-        );
+    if (typeof IntersectionObserver === 'undefined') {
+      loadDynamic();
+    } else {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((e) => e.isIntersecting)) {
+            observer.disconnect();
+            loadDynamic();
+          }
+        },
+        { rootMargin: '300px 0px' }
+      );
+      if (containerRef.current) observer.observe(containerRef.current);
+      return () => {
+        cancelled = true;
+        observer.disconnect();
+      };
     }
+  }, [item]);
 
-    const priorityAttr = fetchPriority === 'high' ? 'high' : undefined;
-
-    return (
-        <div ref={shellRef} className="gallery-tile__surface">
-            {mediaUrl ? (
-                <img
-                    className="gallery-tile__media"
-                    src={mediaUrl}
-                    alt={alt}
-                    loading={priorityAttr === 'high' ? 'eager' : 'lazy'}
-                    decoding="async"
-                    {...(priorityAttr ? { fetchPriority: priorityAttr } : {})}
-                    sizes={sizes}
-                    onLoad={onImgFinish}
-                    onError={onImgFinish}
-                />
-            ) : (
-                <div className="gallery-tile__placeholder" aria-hidden="true" />
-            )}
-        </div>
-    );
+  return (
+    <div
+      ref={containerRef}
+      className="gallery-tile-card"
+      onClick={() => src && onOpenModal(src, item.title, item.badge)}
+    >
+      {src ? (
+        <img
+          src={src}
+          alt={`${item.title} - WAAS Photography`}
+          className="gallery-tile-img"
+          loading="lazy"
+        />
+      ) : (
+        <div className="gallery-tile-placeholder" />
+      )}
+      <div className="gallery-tile-overlay">
+        <span className="gallery-tile-badge">{item.badge}</span>
+        <h4 className="gallery-tile-title">{item.title}</h4>
+        <span className="gallery-tile-zoom-btn">🔍 View Fullscreen</span>
+      </div>
+    </div>
+  );
 }
 
-const GALLERY_IMG_SIZES = '(max-width: 600px) 94vw, (max-width: 1024px) 34vw, 25vw';
+const PREVIEW_LIMIT = 8;
 
 const Gallery = () => {
-    const [activeCategory, setActiveCategory] = useState('wedding');
-    const [expandedByCategory, setExpandedByCategory] = useState({});
+  const [activeCategory, setActiveCategory] = useState('all');
+  const [expanded, setExpanded] = useState(false);
 
-    const categoryItems = useMemo(() => {
-        return allGalleryItems.filter((item) => item.category === activeCategory);
-    }, [activeCategory]);
+  // Lightbox Modal state
+  const [activeModal, setActiveModal] = useState(null);
 
-    const handleCategoryChange = (id) => {
-        setActiveCategory(id);
-    };
-    const expanded = Boolean(expandedByCategory[activeCategory]);
-    const visibleItems = expanded ? categoryItems : categoryItems.slice(0, PREVIEW_COUNT);
-    const hasMore = categoryItems.length > PREVIEW_COUNT;
-    const collageTiles = useMemo(() => {
-        const mediaTiles = visibleItems.map((item, index) => ({
-            type: 'media',
-            key: item.key,
-            item,
-            index,
-        }));
+  const filteredItems = useMemo(() => {
+    if (activeCategory === 'all') return allGalleryItems;
+    return allGalleryItems.filter((it) => it.category === activeCategory);
+  }, [activeCategory]);
 
-        const messages = CATEGORY_MESSAGE_TILES[activeCategory] || [];
-        if (!messages.length || activeCategory === 'videos') return mediaTiles;
+  const displayedItems = expanded ? filteredItems : filteredItems.slice(0, PREVIEW_LIMIT);
+  const hasMore = filteredItems.length > PREVIEW_LIMIT;
 
-        const output = [];
-        let messageIndex = 0;
-
-        mediaTiles.forEach((tile, index) => {
-            output.push(tile);
-            const shouldInsertMessage = (index + 1) % 2 === 0 && messageIndex < messages.length;
-            if (shouldInsertMessage) {
-                output.push({
-                    type: 'message',
-                    key: `message-${activeCategory}-${messageIndex}`,
-                    message: messages[messageIndex],
-                });
-                messageIndex += 1;
-            }
-        });
-
-        return output;
-    }, [activeCategory, visibleItems]);
-
-    const handleViewMore = () => {
-        setExpandedByCategory((prev) => ({ ...prev, [activeCategory]: true }));
-    };
-
-    return (
-        <section id="portfolio" className="gallery-section">
-            <div className="container">
-                <h2 className="gallery-section__title section-title">Our Portfolio</h2>
-
-                <div
-                    className="gallery-filters"
-                    role="tablist"
-                    aria-label="Portfolio categories"
-                >
-                    {CATEGORY_TABS.map((tab) => (
-                        <button
-                            key={tab.id}
-                            type="button"
-                            role="tab"
-                            aria-selected={activeCategory === tab.id}
-                            className={`gallery-filter${activeCategory === tab.id ? ' gallery-filter--active' : ''}`}
-                            onClick={() => handleCategoryChange(tab.id)}
-                        >
-                            {tab.label}
-                        </button>
-                    ))}
-                </div>
-
-                {allGalleryItems.length === 0 ? (
-                    <div className="gallery-empty" role="status">
-                        <p className="gallery-empty__title">Gallery coming soon</p>
-                        <p className="gallery-empty__text">
-                            We&apos;re preparing new work to share here. Please check back shortly.
-                        </p>
-                    </div>
-                ) : categoryItems.length === 0 ? (
-                    <div className="gallery-empty" role="status">
-                        <p className="gallery-empty__title">Nothing in this category yet</p>
-                        <p className="gallery-empty__text">
-                            Try another category to see more, or visit again soon.
-                        </p>
-                    </div>
-                ) : (
-                    <div className="gallery-collage" aria-busy="false">
-                        {(() => {
-                            let mediaIndex = -1;
-                            return collageTiles.map((tile, index) => {
-                                let fetchPriorityForMedia;
-                                if (tile.type === 'media') {
-                                    mediaIndex += 1;
-                                    fetchPriorityForMedia = mediaIndex < 2 ? 'high' : undefined;
-                                }
-
-                                return (
-                                    <article
-                                        key={tile.key}
-                                        className={`gallery-tile ${
-                                            tile.type === 'message' ? 'gallery-tile--message' : ''
-                                        }`}
-                                        style={{
-                                            '--delay': `${Math.min(index, 14) * 0.04}s`,
-                                        }}
-                                    >
-                                        {tile.type === 'message' ? (
-                                            <div className="gallery-message-tile">
-                                                <span className="gallery-message-tile__label">
-                                                    Waas Moments
-                                                </span>
-                                                <p className="gallery-message-tile__text">{tile.message}</p>
-                                            </div>
-                                        ) : (
-                                            <LazyGalleryMedia
-                                                item={tile.item}
-                                                alt={altFromItem(tile.item)}
-                                                fetchPriority={fetchPriorityForMedia}
-                                                sizes={GALLERY_IMG_SIZES}
-                                            />
-                                        )}
-                                    </article>
-                                );
-                            });
-                        })()}
-                    </div>
-                )}
-                {!expanded && hasMore && (
-                    <div className="gallery-actions">
-                        <button type="button" className="gallery-view-more" onClick={handleViewMore}>
-                            View More &rarr;
-                        </button>
-                    </div>
-                )}
-            </div>
-        </section>
+  const openModal = (src, title, badge) => {
+    const currentIndex = filteredItems.findIndex(
+      (item) => (item.kind === 'static' ? item.src === src : item.title === title)
     );
+    setActiveModal({ src, title, badge, index: currentIndex >= 0 ? currentIndex : 0 });
+    document.body.style.overflow = 'hidden';
+  };
+
+  const closeModal = () => {
+    setActiveModal(null);
+    document.body.style.overflow = 'auto';
+  };
+
+  const nextModal = () => {
+    if (!activeModal) return;
+    const nextIdx = (activeModal.index + 1) % filteredItems.length;
+    const nextItem = filteredItems[nextIdx];
+    if (nextItem.kind === 'static') {
+      setActiveModal({
+        src: nextItem.src,
+        title: nextItem.title,
+        badge: nextItem.badge,
+        index: nextIdx,
+      });
+    } else {
+      nextItem.load().then((m) => {
+        setActiveModal({
+          src: m.default,
+          title: nextItem.title,
+          badge: nextItem.badge,
+          index: nextIdx,
+        });
+      });
+    }
+  };
+
+  const prevModal = () => {
+    if (!activeModal) return;
+    const prevIdx = (activeModal.index - 1 + filteredItems.length) % filteredItems.length;
+    const prevItem = filteredItems[prevIdx];
+    if (prevItem.kind === 'static') {
+      setActiveModal({
+        src: prevItem.src,
+        title: prevItem.title,
+        badge: prevItem.badge,
+        index: prevIdx,
+      });
+    } else {
+      prevItem.load().then((m) => {
+        setActiveModal({
+          src: m.default,
+          title: prevItem.title,
+          badge: prevItem.badge,
+          index: prevIdx,
+        });
+      });
+    }
+  };
+
+  // Keyboard controls for modal
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (!activeModal) return;
+      if (e.key === 'Escape') closeModal();
+      if (e.key === 'ArrowRight') nextModal();
+      if (e.key === 'ArrowLeft') prevModal();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [activeModal]);
+
+  return (
+    <section id="portfolio" className="gallery-section">
+      <div className="container">
+        <div className="section-header">
+          <div className="section-tag">Interactive Portfolio & Albums</div>
+          <h2 className="section-title">
+            Moments Frozen In <span className="gold-text">Perfection</span>
+          </h2>
+          <p className="section-subtitle">
+            Explore our curated showcase spanning royal weddings, emotional Kadhu Kuthu rituals, intimate baby milestones, high-fashion modelling shoots, and grand event galas.
+          </p>
+
+          <div className="gallery-filter-bar" role="tablist" aria-label="Portfolio filters">
+            {CATEGORY_TABS.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={activeCategory === tab.id}
+                className={`gallery-filter-pill ${activeCategory === tab.id ? 'active' : ''}`}
+                onClick={() => {
+                  setActiveCategory(tab.id);
+                  setExpanded(false);
+                }}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="gallery-grid">
+          {displayedItems.map((item) => (
+            <GalleryItemMedia key={item.key} item={item} onOpenModal={openModal} />
+          ))}
+        </div>
+
+        {hasMore && !expanded && (
+          <div className="gallery-load-more">
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setExpanded(true)}
+            >
+              View All {filteredItems.length} Photographs &darr;
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Lightbox Fullscreen Modal */}
+      {activeModal && (
+        <div className="lightbox-modal" role="dialog" aria-modal="true">
+          <div className="lightbox-backdrop" onClick={closeModal}></div>
+          <div className="lightbox-container">
+            <button
+              type="button"
+              className="lightbox-close-btn"
+              onClick={closeModal}
+              aria-label="Close fullscreen view"
+            >
+              ✕
+            </button>
+            <button
+              type="button"
+              className="lightbox-nav-btn prev"
+              onClick={prevModal}
+              aria-label="Previous photograph"
+            >
+              ‹
+            </button>
+            <div className="lightbox-content">
+              <img
+                src={activeModal.src}
+                alt={activeModal.title}
+                className="lightbox-img"
+              />
+              <div className="lightbox-caption">
+                <span className="lightbox-badge">{activeModal.badge}</span>
+                <h3 className="lightbox-title">{activeModal.title}</h3>
+                <span className="lightbox-count">
+                  {activeModal.index + 1} / {filteredItems.length}
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="lightbox-nav-btn next"
+              onClick={nextModal}
+              aria-label="Next photograph"
+            >
+              ›
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
 };
 
 export default Gallery;

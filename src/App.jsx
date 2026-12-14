@@ -1,9 +1,15 @@
 import React from 'react';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
+import Services from './components/Services';
 import Gallery from './components/Gallery';
-import About from './components/About';
+import Estimator from './components/Estimator';
+import Process from './components/Process';
+import Testimonials from './components/Testimonials';
+import FAQ from './components/FAQ';
 import Contact from './components/Contact';
+import Footer from './components/Footer';
+import FloatingCTA from './components/FloatingCTA';
 import './App.css';
 
 function App() {
@@ -12,24 +18,16 @@ function App() {
       <Navbar />
       <main>
         <Hero />
+        <Services />
         <Gallery />
-        <About />
+        <Estimator />
+        <Process />
+        <Testimonials />
+        <FAQ />
         <Contact />
       </main>
-      <footer className="footer">
-        <div className="container footer-content">
-          <div className="footer-logo">
-            <span className="logo-waas">Waas</span>
-            <span className="logo-sub">Photography & Events</span>
-          </div>
-          <div className="copyright">
-            &copy; {new Date().getFullYear()} Waas Photography & Events. All rights reserved.| Developed by BuildNex
-          </div>
-          <div className="social-footer">
-            <a href="https://instagram.com/waas_photography_" target="_blank" rel="noreferrer">Instagram</a>
-          </div>
-        </div>
-      </footer>
+      <Footer />
+      <FloatingCTA />
     </div>
   );
 }

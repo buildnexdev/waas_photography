@@ -1,0 +1,329 @@
+.estimator-section {
+  padding: var(--section-padding);
+  background: var(--bg-primary);
+  position: relative;
+}
+
+.estimator-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-gold-subtle);
+  border-radius: 24px;
+  padding: 40px;
+  box-shadow: var(--card-shadow);
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.estimator-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 40px;
+}
+
+.estimator-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.control-label {
+  font-family: var(--font-heading);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--pure-white);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  background: var(--gold-gradient);
+  color: #080c16;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.event-pills-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.event-choice-btn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  color: var(--text-main);
+  text-align: left;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.event-choice-btn:hover {
+  background: rgba(246, 219, 123, 0.1);
+  border-color: rgba(246, 219, 123, 0.35);
+}
+
+.event-choice-btn.active {
+  background: rgba(246, 219, 123, 0.18);
+  border-color: var(--primary-gold);
+  color: var(--primary-gold);
+  box-shadow: 0 0 15px rgba(246, 219, 123, 0.2);
+}
+
+.event-icon {
+  font-size: 1.15rem;
+}
+
+.duration-options {
+  display: flex;
+  gap: 10px;
+}
+
+.duration-btn {
+  flex: 1;
+  padding: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+  text-align: center;
+}
+
+.duration-btn:hover {
+  border-color: var(--primary-gold);
+  color: var(--pure-white);
+}
+
+.duration-btn.active {
+  background: var(--gold-gradient);
+  color: #080c16;
+  border-color: var(--primary-gold);
+  font-weight: 700;
+}
+
+.addons-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.addon-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.addon-item:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.addon-item.active {
+  background: rgba(246, 219, 123, 0.1);
+  border-color: rgba(246, 219, 123, 0.4);
+}
+
+.addon-checkbox {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 1.5px solid rgba(255, 255, 255, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  color: #080c16;
+  font-weight: 800;
+  transition: var(--transition);
+}
+
+.addon-item.active .addon-checkbox {
+  background: var(--primary-gold);
+  border-color: var(--primary-gold);
+}
+
+.addon-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex: 1;
+}
+
+.addon-title {
+  font-size: 0.86rem;
+  color: var(--text-main);
+  font-weight: 500;
+}
+
+.addon-cost {
+  font-size: 0.82rem;
+  color: var(--primary-gold);
+  font-weight: 700;
+}
+
+.date-city-inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.est-input {
+  background: rgba(8, 12, 22, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  padding: 10px 14px;
+  color: var(--text-main);
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+}
+
+.est-input:focus {
+  outline: none;
+  border-color: var(--primary-gold);
+}
+
+/* Summary Box */
+.estimator-summary {
+  display: flex;
+  flex-direction: column;
+}
+
+.summary-box {
+  background: #0d1526;
+  border: 1px solid var(--border-gold-subtle);
+  border-radius: 18px;
+  padding: 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  position: sticky;
+  top: 100px;
+}
+
+.summary-title {
+  font-size: 1.3rem;
+  color: var(--pure-white);
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.summary-row strong {
+  color: var(--pure-white);
+}
+
+.summary-divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.08);
+  margin: 6px 0;
+}
+
+.price-display {
+  text-align: center;
+  padding: 16px 0;
+}
+
+.price-tag-label {
+  display: block;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.price-val {
+  font-family: var(--font-heading);
+  font-size: 2.4rem;
+  font-weight: 800;
+  color: var(--primary-gold);
+  line-height: 1.1;
+  text-shadow: 0 0 20px rgba(246, 219, 123, 0.4);
+}
+
+.price-note {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--text-dim);
+  margin-top: 8px;
+  line-height: 1.4;
+}
+
+.btn-block {
+  width: 100%;
+  padding: 14px;
+  font-size: 0.95rem;
+  margin-top: 6px;
+}
+
+.guarantees {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.guarantee-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+@media (max-width: 900px) {
+  .estimator-card {
+    padding: 24px;
+  }
+  .estimator-grid {
+    grid-template-columns: 1fr;
+    gap: 30px;
+  }
+  .summary-box {
+    position: static;
+  }
+}
+
+@media (max-width: 600px) {
+  .event-pills-grid {
+    grid-template-columns: 1fr;
+  }
+  .date-city-inputs {
+    grid-template-columns: 1fr;
+  }
+}
