@@ -1,96 +1,90 @@
 import React from 'react';
 import './Footer.css';
 import logoImg from '../assets/images/Waaslogo.png';
+import { useSite } from '../context/SiteContext.jsx';
+import { BOOKING_PHONE, DOP_PHONE, INSTAGRAM_HANDLE, INSTAGRAM_URL } from '../data/team';
+import { telLink, waLink } from '../lib/siteApi';
 
 const Footer = () => {
+  const { studio, services } = useSite();
+  const brand = studio.name || 'Waas Photography';
+
   return (
     <footer className="footer-section">
       <div className="container footer-container">
-        {/* Top Footer: 4 Columns */}
         <div className="footer-grid">
-          {/* Col 1: Brand & Bio */}
           <div className="footer-col brand-col">
             <div className="footer-logo">
-              <img src={logoImg} alt="WAAS Photography Logo" className="footer-logo-img" />
+              <img src={logoImg} alt={`${brand} logo`} className="footer-logo-img" />
               <div>
-                <span className="logo-waas">WAAS</span>
-                <span className="logo-sub">Photography & Events</span>
+                <span className="logo-waas">{brand.split(' ')[0]}</span>
+                <span className="logo-sub">{brand.split(' ').slice(1).join(' ') || 'Photography'}</span>
               </div>
             </div>
-            <p className="footer-bio">
-              Tamil Nadu’s premier photography and cinematography studio. Transforming weddings, modelling portfolios, sacred ear piercing ceremonies (Kadhu Kuthu), baby milestones, and grand events into timeless cinema.
-            </p>
+            {studio.about || studio.tagline ? (
+              <p className="footer-bio">{studio.about || studio.tagline}</p>
+            ) : null}
             <div className="footer-social-links">
-              <a
-                href="https://instagram.com/waas_photography_"
-                target="_blank"
-                rel="noreferrer"
-                className="social-btn"
-                aria-label="Follow WAAS Photography on Instagram"
-              >
-                📸 Instagram (@waas_photography_)
+              <a href={studio.instagram || INSTAGRAM_URL} target="_blank" rel="noreferrer" className="social-btn">
+                📸 Instagram ({INSTAGRAM_HANDLE})
               </a>
             </div>
           </div>
 
-          {/* Col 2: Services / Works */}
           <div className="footer-col">
-            <h4 className="footer-heading">All Services & Works</h4>
+            <h4 className="footer-heading">Services</h4>
             <ul className="footer-links">
-              <li><a href="#wedding">Wedding & Muhurtham Photography</a></li>
-              <li><a href="#modelling">Modelling & Fashion Shoot</a></li>
-              <li><a href="#ear-piercing">Ear Piercing Ceremony (Kadhu Kuthu)</a></li>
-              <li><a href="#baby-shoot">Baby & Newborn Shoots</a></li>
-              <li><a href="#reception">Reception & Sangeet Nights</a></li>
-              <li><a href="#puberty-traditional">Puberty Ceremony (Manjal Neerattu Vizha)</a></li>
-              <li><a href="#all-events">Birthday & All Event Celebrations</a></li>
-              <li><a href="#cinematography">4K Drone & Cinematic Films</a></li>
+              {services.length
+                ? services.map((service) => (
+                    <li key={service.id}>
+                      <a href={`#service-${String(service.id || service.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`}>{service.name}</a>
+                    </li>
+                  ))
+                : <li><a href="#contact">Enquire</a></li>}
             </ul>
           </div>
 
-          {/* Col 3: Quick Navigation */}
           <div className="footer-col">
-            <h4 className="footer-heading">Quick Navigation</h4>
+            <h4 className="footer-heading">Quick navigation</h4>
             <ul className="footer-links">
               <li><a href="#home">Home</a></li>
-              <li><a href="#services">Our Services</a></li>
-              <li><a href="#portfolio">Portfolio & Albums</a></li>
-              <li><a href="#estimator">Estimate Package Price</a></li>
-              <li><a href="#process">How We Work (Process)</a></li>
-              <li><a href="#reviews">Client Testimonials</a></li>
-              <li><a href="#faq">FAQ & Booking Info</a></li>
-              <li><a href="#contact">Contact Team</a></li>
+              <li><a href="#process">How we work</a></li>
+              <li><a href="#faq">FAQ</a></li>
+              <li><a href="#contact">Contact</a></li>
             </ul>
           </div>
 
-          {/* Col 4: Studio Connect & Service Areas */}
           <div className="footer-col">
-            <h4 className="footer-heading">Studio Connect</h4>
+            <h4 className="footer-heading">Studio</h4>
             <p className="footer-contact-item">
-              <strong>Direct Phone:</strong> <a href="tel:918508236736">+91 85082 36736</a>
+              <strong>Direct phone:</strong> <a href={telLink(BOOKING_PHONE)}>+91 {BOOKING_PHONE}</a>
             </p>
             <p className="footer-contact-item">
-              <strong>DOP Direct:</strong> <a href="tel:919500544922">+91 95005 44922</a>
+              <strong>DOP direct:</strong> <a href={telLink(DOP_PHONE)}>+91 {DOP_PHONE}</a>
             </p>
             <p className="footer-contact-item">
-              <strong>WhatsApp:</strong> <a href="https://wa.me/918508236736" target="_blank" rel="noreferrer">+91 85082 36736</a>
+              <strong>WhatsApp:</strong> <a href={waLink(BOOKING_PHONE)} target="_blank" rel="noreferrer">+91 {BOOKING_PHONE}</a>
             </p>
-            <div className="service-areas-box">
-              <span className="service-areas-title">Coverage Locations:</span>
-              <p className="service-areas-text">
-                Madurai • Chennai • Coimbatore • Trichy • Salem • Erode • Tirunelveli • Dindigul • All Tamil Nadu & Destination Venues Worldwide.
+            {studio.email ? (
+              <p className="footer-contact-item">
+                <strong>Email:</strong> <a href={`mailto:${studio.email}`}>{studio.email}</a>
               </p>
-            </div>
+            ) : null}
+            {studio.address || studio.city ? (
+              <p className="footer-contact-item">
+                {[studio.address, studio.city].filter(Boolean).join(', ')}
+              </p>
+            ) : null}
+            {studio.hours ? <p className="footer-contact-item">{studio.hours}</p> : null}
           </div>
         </div>
 
-        {/* Bottom Bar */}
         <div className="footer-bottom">
           <div className="copyright">
-            &copy; {new Date().getFullYear()} WAAS Photography & Events. All rights reserved.
+            &copy; {new Date().getFullYear()} {brand}. All rights reserved.
           </div>
           <div className="credits">
-            Crafted & Engineered for Peak Performance by <strong>BuildNex</strong>
+            Crafted by <strong>BuildNex</strong>
           </div>
         </div>
       </div>

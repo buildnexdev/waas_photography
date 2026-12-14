@@ -10,3 +10,26 @@
 main {
   flex: 1;
 }
+
+.site-promo-bar {
+  position: relative;
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.55rem 1rem;
+  background: linear-gradient(90deg, #c9a227, #f6db7b);
+  color: #1a1408;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.site-empty {
+  margin: 1.5rem auto 0;
+  max-width: 520px;
+  text-align: center;
+  color: var(--text-muted, #9aa3b5);
+  font-size: 0.95rem;
+}

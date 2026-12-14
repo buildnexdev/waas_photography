@@ -23,8 +23,8 @@ const FAQS = [
     a: 'We know how excited families are to see their memories! We deliver sneak-peek highlight photos within 48 to 72 hours for social sharing. Your complete high-resolution cloud gallery is delivered within 7-10 days. 4K cinematic teasers and reels are ready in 2 weeks, and bespoke leather flush-mount albums are handcrafted once you approve your photo selection.',
   },
   {
-    q: 'How do we check calendar availability and book our shoot date?',
-    a: 'Because we limit the number of bookings per auspicious date to maintain master-level quality, dates are reserved on a first-come, first-served basis. You can click any WhatsApp button or call our team directly at +91 85082 36736 to confirm your date.',
+    q: 'How do we get package details and book a date?',
+    a: 'Packages are customized for each event, so we do not list prices on the website. Call or WhatsApp WAAS Photography at +91 85082 36736 (Anand) or +91 95005 44922 (Wasim) and the team will share the right package for your shoot.',
   },
 ];
 
@@ -44,7 +44,7 @@ const FAQ = () => {
             Frequently Asked <span className="gold-text">Questions</span>
           </h2>
           <p className="section-subtitle">
-            Find quick answers to common questions about our photography packages, traditional ceremony coverage, delivery timelines, and booking process.
+            Find quick answers about coverage, delivery timelines, and booking. For packages and pricing, contact WAAS Photography.
           </p>
         </div>
 

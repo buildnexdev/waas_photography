@@ -1,39 +1,22 @@
 import React, { useState } from 'react';
 import './Contact.css';
-
-const FORMSPREE_ENDPOINT = 'https://formspree.io/f/mnjzgzoo';
-
-const TEAM = [
-  { name: 'Wasim', role: 'Director of Photography (DOP)', phone: '95005 44922', icon: '🎥' },
-  { name: 'Anand', role: 'Head of Sales & Bookings', phone: '85082 36736', icon: '📞' },
-  { name: 'Shankar', role: 'Event & Client Relations', phone: '90035 50703', icon: '🤝' },
-  { name: 'Hari', role: 'Production & Marketing', phone: '95978 11966', icon: '⚡' },
-  { name: 'Kumaran', role: 'Studio & Client Relations', phone: '96290 06033', icon: '✨' },
-];
-
-const SERVICE_OPTIONS = [
-  'Wedding Photography & Cinematography',
-  'Ear Piercing Ceremony (Kadhu Kuthu)',
-  'Modelling & Fashion Portfolio Shoot',
-  'Baby & Newborn Photoshoot',
-  'Reception & Sangeet Night',
-  'Puberty Ceremony (Manjal Neerattu Vizha)',
-  'Birthday & Family Anniversary',
-  'Corporate & Commercial Event',
-  '4K Drone & Cinematography Only',
-  'Other Custom Shoot',
-];
+import { useSite } from '../context/SiteContext.jsx';
+import { INSTAGRAM_HANDLE, INSTAGRAM_URL, TEAM, studioBookingPhone } from '../data/team';
+import { sendContact, telLink, waLink } from '../lib/siteApi';
 
 const Contact = () => {
+  const { studio, services } = useSite();
   const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState(false);
+  const [success, setSuccess] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const phone = studioBookingPhone(studio);
+  const serviceNames = services.map((s) => s.name);
 
   const [formData, setFormData] = useState({
     name: '',
     phone: '',
     email: '',
-    serviceType: SERVICE_OPTIONS[0],
+    serviceType: '',
     eventDate: '',
     eventLocation: '',
     message: '',
@@ -47,46 +30,41 @@ const Contact = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg('');
-
-    if (!formData.name.trim() || !formData.phone.trim()) {
-      setErrorMsg('Please provide your name and phone number so we can reach you.');
+    setSuccess('');
+    if (!formData.name.trim() || !formData.email.trim()) {
+      setErrorMsg('Please provide your name and email so the studio can reply.');
       return;
     }
-
     setLoading(true);
-
     try {
-      const res = await fetch(FORMSPREE_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
-          Name: formData.name,
-          Phone: formData.phone,
-          Email: formData.email,
-          'Service Requested': formData.serviceType,
-          'Event Date': formData.eventDate || 'Not specified',
-          'Event Location': formData.eventLocation || 'Not specified',
-          Message: formData.message,
-        }),
+      const details = [
+        formData.serviceType && `Service: ${formData.serviceType}`,
+        formData.eventDate && `Date: ${formData.eventDate}`,
+        formData.eventLocation && `Venue: ${formData.eventLocation}`,
+        formData.message,
+      ]
+        .filter(Boolean)
+        .join('\n');
+      const res = await sendContact({
+        name: formData.name.trim(),
+        email: formData.email.trim(),
+        phone: formData.phone.trim() || null,
+        subject: formData.serviceType || 'Website enquiry',
+        message: details || 'I would like to book a photoshoot.',
+        website: '',
       });
-
-      if (res.ok) {
-        setSuccess(true);
-        setFormData({
-          name: '',
-          phone: '',
-          email: '',
-          serviceType: SERVICE_OPTIONS[0],
-          eventDate: '',
-          eventLocation: '',
-          message: '',
-        });
-        setTimeout(() => setSuccess(false), 6000);
-      } else {
-        throw new Error('Submission error');
-      }
-    } catch {
-      setErrorMsg('Could not submit form online. Please click the WhatsApp button below to message us directly!');
+      setSuccess(res.message || 'Thank you. The studio will contact you shortly.');
+      setFormData({
+        name: '',
+        phone: '',
+        email: '',
+        serviceType: '',
+        eventDate: '',
+        eventLocation: '',
+        message: '',
+      });
+    } catch (err) {
+      setErrorMsg(err.message || 'Could not submit. Please use WhatsApp instead.');
     } finally {
       setLoading(false);
     }
@@ -96,36 +74,30 @@ const Contact = () => {
     <section id="contact" className="contact-section">
       <div className="container">
         <div className="section-header">
-          <div className="section-tag">Direct Team Connect</div>
+          <div className="section-tag">Contact</div>
           <h2 className="section-title">
-            Book Your Date With <span className="gold-text">Our Artists</span>
+            Book with <span className="gold-text">{studio.name}</span>
           </h2>
           <p className="section-subtitle">
-            Whether inquiring about wedding cinematography, a baby shoot, or an ear piercing ceremony, our team is ready to assist you immediately.
+            Enquiries go to the studio inbox in Photo Lab — not a generic form.
           </p>
         </div>
 
         <div className="contact-main-grid">
-          {/* Left: Team Members & Direct Calling */}
           <div className="contact-info-panel">
-            <h3 className="panel-title">Speak Directly With Our Crew</h3>
+            <h3 className="panel-title">Speak directly with our crew</h3>
             <p className="panel-desc">
-              Have urgent questions about date availability or package customization? Call any of our dedicated production and sales leads directly:
+              Date, package, or shoot questions — call any of the team numbers below.
             </p>
-
             <div className="team-cards-list">
-              {TEAM.map((member, i) => (
-                <div key={i} className="team-card">
+              {TEAM.map((member) => (
+                <div key={member.phone} className="team-card">
                   <div className="team-card-icon">{member.icon}</div>
                   <div className="team-card-info">
                     <h4 className="member-name">{member.name}</h4>
                     <span className="member-role">{member.role}</span>
                   </div>
-                  <a
-                    href={`tel:${member.phone.replace(/\s/g, '')}`}
-                    className="team-call-btn"
-                    aria-label={`Call ${member.name} at ${member.phone}`}
-                  >
+                  <a href={telLink(member.phone)} className="team-call-btn" aria-label={`Call ${member.name}`}>
                     <span>📞 {member.phone}</span>
                   </a>
                 </div>
@@ -134,137 +106,77 @@ const Contact = () => {
 
             <div className="social-connect-box">
               <a
-                href="https://wa.me/918508236736?text=Hi%20WAAS%20Photography,%20I%20would%20like%20to%20discuss%20my%20upcoming%20photoshoot!"
+                href={waLink(phone, `Hi ${studio.name || 'WAAS Photography'}, I would like to discuss my upcoming photoshoot.`)}
                 target="_blank"
                 rel="noreferrer"
                 className="btn-whatsapp"
               >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/>
-                </svg>
-                <span>Instant WhatsApp Inquiry</span>
+                <span>Instant WhatsApp inquiry</span>
               </a>
-
-              <a
-                href="https://instagram.com/waas_photography_"
-                target="_blank"
-                rel="noreferrer"
-                className="instagram-badge-link"
-              >
+              <a href={studio.instagram || INSTAGRAM_URL} target="_blank" rel="noreferrer" className="instagram-badge-link">
                 <span>📷 Follow on Instagram:</span>
-                <strong>@waas_photography_</strong>
+                <strong>{INSTAGRAM_HANDLE}</strong>
               </a>
             </div>
           </div>
 
-          {/* Right: Booking Form */}
           <div className="contact-form-panel">
-            <h3 className="panel-title">Send a Shoot Inquiry</h3>
-
-            {success && (
+            <h3 className="panel-title">Send a shoot inquiry</h3>
+            {success ? (
               <div className="form-success-banner" role="alert">
-                ✨ Thank you! Your shoot details have been received. Our team will reach out to you within 2 hours.
+                {success}
               </div>
-            )}
-
-            {errorMsg && (
+            ) : null}
+            {errorMsg ? (
               <div className="form-error-banner" role="alert">
-                ⚠️ {errorMsg}
+                {errorMsg}
               </div>
-            )}
+            ) : null}
 
             <form onSubmit={handleSubmit} className="booking-form">
               <div className="form-row-2">
                 <div className="form-field">
-                  <label>Your Name *</label>
-                  <input
-                    type="text"
-                    name="name"
-                    placeholder="e.g. Arun Kumar"
-                    value={formData.name}
-                    onChange={handleChange}
-                    required
-                  />
+                  <label>Your name *</label>
+                  <input type="text" name="name" value={formData.name} onChange={handleChange} required />
                 </div>
                 <div className="form-field">
-                  <label>Mobile Number *</label>
-                  <input
-                    type="tel"
-                    name="phone"
-                    placeholder="e.g. 98765 43210"
-                    value={formData.phone}
-                    onChange={handleChange}
-                    required
-                  />
+                  <label>Mobile number</label>
+                  <input type="tel" name="phone" value={formData.phone} onChange={handleChange} />
                 </div>
               </div>
-
               <div className="form-row-2">
                 <div className="form-field">
-                  <label>Email Address</label>
-                  <input
-                    type="email"
-                    name="email"
-                    placeholder="name@gmail.com"
-                    value={formData.email}
-                    onChange={handleChange}
-                  />
+                  <label>Email *</label>
+                  <input type="email" name="email" value={formData.email} onChange={handleChange} required />
                 </div>
                 <div className="form-field">
-                  <label>Service / Shoot Type</label>
-                  <select
-                    name="serviceType"
-                    value={formData.serviceType}
-                    onChange={handleChange}
-                  >
-                    {SERVICE_OPTIONS.map((opt, i) => (
-                      <option key={i} value={opt}>
+                  <label>Service</label>
+                  <select name="serviceType" value={formData.serviceType} onChange={handleChange}>
+                    <option value="">Select</option>
+                    {serviceNames.map((opt) => (
+                      <option key={opt} value={opt}>
                         {opt}
                       </option>
                     ))}
                   </select>
                 </div>
               </div>
-
               <div className="form-row-2">
                 <div className="form-field">
-                  <label>Expected Event Date</label>
-                  <input
-                    type="date"
-                    name="eventDate"
-                    value={formData.eventDate}
-                    onChange={handleChange}
-                  />
+                  <label>Event date</label>
+                  <input type="date" name="eventDate" value={formData.eventDate} onChange={handleChange} />
                 </div>
                 <div className="form-field">
-                  <label>Event City / Venue</label>
-                  <input
-                    type="text"
-                    name="eventLocation"
-                    placeholder="e.g. Madurai, Chennai, etc."
-                    value={formData.eventLocation}
-                    onChange={handleChange}
-                  />
+                  <label>City / venue</label>
+                  <input type="text" name="eventLocation" value={formData.eventLocation} onChange={handleChange} />
                 </div>
               </div>
-
               <div className="form-field">
-                <label>Tell Us About Your Vision & Requirements</label>
-                <textarea
-                  name="message"
-                  rows="4"
-                  placeholder="Share details like ceremony rituals, coverage hours, estimated guests, or album preferences..."
-                  value={formData.message}
-                  onChange={handleChange}
-                ></textarea>
+                <label>Message</label>
+                <textarea name="message" rows="4" value={formData.message} onChange={handleChange}></textarea>
               </div>
-
-              <button
-                type="submit"
-                className="btn-primary form-submit-btn"
-                disabled={loading}
-              >
-                {loading ? 'Submitting Details...' : 'Send Inquiry to Studio Team →'}
+              <button type="submit" className="btn-primary form-submit-btn" disabled={loading}>
+                {loading ? 'Sending…' : 'Send inquiry'}
               </button>
             </form>
           </div>

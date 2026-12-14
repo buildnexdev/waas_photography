@@ -1,87 +1,52 @@
 import React from 'react';
+import { useSite } from '../context/SiteContext.jsx';
+import { waLink } from '../lib/siteApi';
 import './Testimonials.css';
 
-const REVIEWS = [
-  {
-    name: 'Karthik & Priyadarshini',
-    location: 'Madurai',
-    event: 'Royal Wedding & Reception',
-    rating: 5,
-    date: 'February 2026',
-    review:
-      'WAAS Photography made our wedding look straight out of a royal fairy tale. Wasim and the entire crew were so calm and captured all the intimate muhurtham tears and reception dance energy without disturbing us. The handcrafted album and 4K teaser reels are priceless!',
-  },
-  {
-    name: 'Senthil Nathan & Gomathi',
-    location: 'Coimbatore',
-    event: 'Ear Piercing Ceremony (Kadhu Kuthu)',
-    rating: 5,
-    date: 'January 2026',
-    review:
-      'Capturing an ear piercing ceremony with a crying toddler is so difficult, but the WAAS team was extraordinarily patient. They timed the exact split second when our baby smiled at the thaimaman and family. The emotional photos brought tears to my parents’ eyes.',
-  },
-  {
-    name: 'Ananya R.',
-    location: 'Chennai',
-    event: 'Fashion & Modelling Portfolio',
-    rating: 5,
-    date: 'March 2026',
-    review:
-      'As an aspiring model, I needed an editorial portfolio that could stand out to top fashion agencies. The lighting direction and posing guidance from the DOP was world-class. Two agencies signed me within two weeks of sending the pictures!',
-  },
-  {
-    name: 'Vignesh & Divya',
-    location: 'Trichy',
-    event: '6-Month Baby Milestone & Cake Smash',
-    rating: 5,
-    date: 'December 2025',
-    review:
-      'Their studio setup was warm, cozy, and spotlessly hygienic for our baby. The cake smash theme was so colorful and our little boy had so much fun. The quality of the wooden framed prints is exceptional.',
-  },
-  {
-    name: 'Dr. Meenakshi & Sundaram',
-    location: 'Salem',
-    event: 'Puberty Ceremony (Manjal Neerattu Vizha)',
-    rating: 5,
-    date: 'November 2025',
-    review:
-      'They covered our daughter’s Manjal Neerattu Vizha with tremendous respect for tradition. All the seer thamboolam items, floral decor, and family elders’ blessings were documented so vibrantly. Highly recommended!',
-  },
-];
-
 const Testimonials = () => {
+  const { studio, testimonials, loading } = useSite();
+  const phone = studio.whatsapp || studio.phone;
+  const avg =
+    testimonials.length > 0
+      ? (testimonials.reduce((sum, row) => sum + Number(row.rating || 0), 0) / testimonials.length).toFixed(1)
+      : null;
+
+  if (loading) {
+    return (
+      <section id="reviews" className="testimonials-section">
+        <div className="container">
+          <p className="site-empty">Loading reviews…</p>
+        </div>
+      </section>
+    );
+  }
+
+  if (!testimonials.length) return null;
+
   return (
     <section id="reviews" className="testimonials-section">
       <div className="container">
         <div className="section-header">
-          <div className="section-tag">Loved By Over 500+ Families & Creators</div>
+          <div className="section-tag">Client voices</div>
           <h2 className="section-title">
-            Words From Our <span className="gold-text">Cherished Clients</span>
+            Words from <span className="gold-text">our clients</span>
           </h2>
-          <p className="section-subtitle">
-            Read real stories from families and models across Tamil Nadu who trusted WAAS Photography with their most unforgettable life milestones.
-          </p>
+          <p className="section-subtitle">Reviews published from the studio dashboard.</p>
         </div>
 
         <div className="reviews-grid">
-          {REVIEWS.map((rev, i) => (
-            <div key={i} className="review-card">
+          {testimonials.map((rev) => (
+            <div key={rev.id} className="review-card">
               <div className="review-top">
-                <div className="stars">
-                  {'★'.repeat(rev.rating)}
-                </div>
-                <span className="verified-badge">✓ Verified Client</span>
+                <div className="stars">{'★'.repeat(Math.max(1, Number(rev.rating) || 5))}</div>
+                <span className="verified-badge">✓ Client</span>
               </div>
-
-              <p className="review-text">“{rev.review}”</p>
-
+              <p className="review-text">“{rev.quote}”</p>
               <div className="review-footer">
-                <div className="client-avatar">
-                  {rev.name.charAt(0)}
-                </div>
+                <div className="client-avatar">{rev.name?.charAt(0)}</div>
                 <div className="client-meta">
                   <h4 className="client-name">{rev.name}</h4>
-                  <span className="client-event">{rev.event} • {rev.location}</span>
+                  <span className="client-event">{rev.event_label || studio.name}</span>
                 </div>
               </div>
             </div>
@@ -90,20 +55,26 @@ const Testimonials = () => {
 
         <div className="google-rating-banner">
           <div className="rating-score">
-            <span className="big-score">4.9</span>
+            <span className="big-score">{avg}</span>
             <div className="stars-cluster">
               <span className="stars-gold">★★★★★</span>
-              <span className="based-on">Based on 180+ Google Reviews</span>
+              <span className="based-on">Based on {testimonials.length} published review{testimonials.length === 1 ? '' : 's'}</span>
             </div>
           </div>
-          <a
-            href="https://wa.me/918508236736?text=Hi%20WAAS%20Photography,%20I%20saw%20your%20amazing%20reviews%20and%20would%20like%20to%20book%20a%20shoot!"
-            target="_blank"
-            rel="noreferrer"
-            className="btn-primary"
-          >
-            Create Your Memories With Us
-          </a>
+          {phone ? (
+            <a
+              href={waLink(phone, `Hi ${studio.name}, I saw your reviews and would like to book a shoot.`)}
+              target="_blank"
+              rel="noreferrer"
+              className="btn-primary"
+            >
+              Create your memories with us
+            </a>
+          ) : (
+            <a href="#contact" className="btn-primary">
+              Create your memories with us
+            </a>
+          )}
         </div>
       </div>
     </section>
