@@ -5,9 +5,24 @@ export { API_BASE, STUDIO_SLUG };
 
 export function apiAsset(path) {
   if (!path) return '';
-  if (/^https?:\/\//i.test(path) || path.startsWith('data:') || path.startsWith('blob:')) return path;
+  if (/^https?:\/\//i.test(path) || path.startsWith('data:') || path.startsWith('blob:')) {
+    try {
+      const url = new URL(path);
+      if (url.pathname.includes('/api/public/site-media') && STUDIO_SLUG && !url.searchParams.get('studio')) {
+        url.searchParams.set('studio', STUDIO_SLUG);
+        return url.toString();
+      }
+    } catch {
+      return path;
+    }
+    return path;
+  }
   if (path.startsWith('/images/') || path.startsWith('/assets/')) return path;
-  return `${API_BASE}${path.startsWith('/') ? path : `/${path}`}`;
+  const next = `${API_BASE}${path.startsWith('/') ? path : `/${path}`}`;
+  if (next.includes('/api/public/site-media') && STUDIO_SLUG && !next.includes('studio=')) {
+    return `${next}${next.includes('?') ? '&' : '?'}studio=${encodeURIComponent(STUDIO_SLUG)}`;
+  }
+  return next;
 }
 
 export function digits(phone) {

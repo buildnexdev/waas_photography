@@ -31,9 +31,9 @@ const Footer = () => {
             </div>
           </div>
 
-          <div className="footer-col">
+          <div className="footer-col footer-col-services">
             <h4 className="footer-heading">Services</h4>
-            <ul className="footer-links">
+            <ul className="footer-links footer-links-services">
               {services.length
                 ? services.map((service) => (
                     <li key={service.id}>
